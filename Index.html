@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Stock Scanner BEI</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d2e;--panel2:#18263a;--line:#26364d;--text:#eef4ff;--muted:#9aabc2;--green:#28d17c;--red:#ff6678;--yellow:#ffc857;--blue:#69a9ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b1220,#101a2b);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:18px 16px 12px;position:sticky;top:0;background:#0d1727ed;backdrop-filter:blur(12px);z-index:5;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#28d17c,#168dca);display:grid;place-items:center;font-weight:900;color:#062014}
+h1{font-size:18px;margin:0}.sub{color:var(--muted);font-size:11px}
+.wrap{max-width:980px;margin:auto;padding:14px 14px 90px}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tab{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 13px;border-radius:10px}.tab.active{background:#1d3851;color:#fff;border-color:#32618c}
+.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:linear-gradient(145deg,var(--panel),#101a2a);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:11px}.stat .k{color:var(--muted);font-size:11px}.stat .v{font-size:22px;font-weight:800;margin-top:4px}.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.muted{color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.row.wraprow{flex-wrap:wrap}h2{font-size:15px;margin:0 0 11px}h3{font-size:13px;margin:0 0 7px}
+button,.btn{border:0;border-radius:10px;padding:10px 13px;background:#2375d1;color:white;font-weight:700;cursor:pointer}.btn.secondary,button.secondary{background:#26364d;color:#e9f2ff}.btn.danger,button.danger{background:#63313d}.btn.small,button.small{padding:7px 9px;font-size:12px}
+input,select{width:100%;padding:11px 10px;border:1px solid var(--line);border-radius:9px;background:#0c1625;color:var(--text);outline:none}label{display:block;color:var(--muted);font-size:11px;margin:10px 0 5px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.help{font-size:11px;color:var(--muted);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:10px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-weight:600}td strong{font-size:13px}.tablewrap{overflow:auto}
+.pill{display:inline-block;border-radius:99px;padding:4px 8px;font-size:10px;font-weight:800;background:#28364a;color:#c6d6eb}.pill.buy{background:#123f30;color:#5ff0a8}.pill.watch{background:#473b1c;color:#ffd46d}.pill.avoid{background:#482631;color:#ff9aa7}
+.bar{height:7px;background:#25344a;border-radius:9px;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#2588d8,#28d17c)}
+.signal{border-left:3px solid var(--green);padding-left:10px}.notice{background:#2c2819;border:1px solid #66532a;padding:11px;border-radius:11px;color:#f6d98c;font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:24px 10px}.footer{font-size:10px;color:var(--muted);text-align:center;margin:22px 0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#26364d;padding:11px 16px;border-radius:12px;display:none;z-index:20;box-shadow:0 6px 25px #0008}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}.wrap{padding-top:20px}.card{padding:17px}}
+@media(max-width:380px){.formgrid{grid-template-columns:1fr}.stat .v{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">BEI</div><div><h1>Stock Scanner BEI</h1><div class="sub">Android Edition · Intraday trading assistant</div></div><div style="margin-left:auto"><span class="pill" id="connBadge">MODE DEMO</span></div></div></header>
+<main class="wrap">
+<div class="tabs">
+<button class="tab active" data-page="dashboard">Scanner</button>
+<button class="tab" data-page="portfolio">Modal & Risiko</button>
+<button class="tab" data-page="settings">Koneksi API</button>
+<button class="tab" data-page="guide">Panduan</button>
+</div>
+
+<section class="page active" id="dashboard">
+<div class="grid">
+ <div class="card stat"><div class="k">Modal trading</div><div class="v" id="capitalStat">Rp2.000.000</div></div>
+ <div class="card stat"><div class="k">Saham dipindai</div><div class="v" id="scannedStat">0</div></div>
+ <div class="card stat"><div class="k">Kandidat kuat</div><div class="v green" id="strongStat">0</div></div>
+ <div class="card stat"><div class="k">Status data</div><div class="v" style="font-size:16px" id="dataStat">Simulasi</div></div>
+</div>
+<div class="notice" style="margin-bottom:12px">Data demo hanya untuk menguji aplikasi. Jangan gunakan angka simulasi untuk transaksi nyata. Hubungkan API pasar sebelum mengambil keputusan.</div>
+<div class="card">
+ <div class="row wraprow"><h2 style="margin:0">Pemindai saham</h2><div class="row"><button class="secondary small" id="notifyBtn">Aktifkan notifikasi</button><button class="secondary small" id="demoBtn">Muat demo</button><button class="small" id="scanBtn">⟳ Pindai API</button></div></div>
+ <div class="formgrid">
+  <div><label>Modal (Rp)</label><input id="capital" type="number" min="100000" step="100000" value="2000000"></div>
+  <div><label>Risiko per transaksi (%)</label><input id="riskPct" type="number" min="0.25" max="3" step="0.25" value="1"></div>
+  <div><label>Target profit (%)</label><input id="targetPct" type="number" min="1" max="10" step="0.5" value="3"></div>
+  <div><label>Cut loss (%)</label><input id="stopPct" type="number" min="0.5" max="5" step="0.25" value="1.5"></div>
+ </div>
+ <div class="help">Pengaturan ini digunakan untuk menghitung ukuran posisi. Risiko riil dapat lebih besar karena gap harga dan slippage.</div>
+</div>
+<div class="card">
+ <div class="row"><h2>Hasil pemindaian</h2><span class="muted" id="lastUpdate">Belum diperbarui</span></div>
+ <div class="tablewrap"><table><thead><tr><th>Saham</th><th>Harga</th><th>Skor</th><th>Sinyal</th></tr></thead><tbody id="scanRows"><tr><td colspan="4" class="empty">Tekan “Muat demo” atau hubungkan API.</td></tr></tbody></table></div>
+</div>
+<div class="card" id="detailCard"><h2>Rencana transaksi</h2><div class="empty">Pilih saham dari hasil pemindaian untuk melihat entry, target, cut loss, dan lot.</div></div>
+<div class="card"><div class="row"><h2>Watchlist</h2><span class="muted">Pantau pilihan Anda</span></div><div id="watchlist" class="muted">Belum ada saham disimpan.</div></div>
+</section>
+
+<section class="page" id="portfolio">
+<div class="card"><h2>Kalkulator posisi</h2>
+<label>Kode saham</label><input id="calcSymbol" value="SIDO" maxlength="8">
+<div class="formgrid"><div><label>Harga beli (Rp)</label><input id="calcEntry" type="number" value="340"></div><div><label>Harga cut loss (Rp)</label><input id="calcStop" type="number" value="334"></div><div><label>Target jual (Rp)</label><input id="calcTarget" type="number" value="350"></div><div><label>Modal tersedia (Rp)</label><input id="calcCapital" type="number" value="2000000"></div></div>
+<button style="width:100%;margin-top:13px" id="calcBtn">Hitung jumlah lot</button>
+<div id="calcResult" style="margin-top:13px"></div>
+</div>
+<div class="card"><h2>Aturan manajemen risiko</h2><ul class="muted" style="padding-left:18px;font-size:12px"><li>Risiko per transaksi disarankan maksimal 1% modal.</li><li>Jangan memakai seluruh modal untuk satu saham.</li><li>Perhitungkan biaya beli dan jual dari sekuritas.</li><li>Hindari saham tidak likuid dan saham yang terkena suspensi.</li><li>Stop loss bukan jaminan harga eksekusi tepat pada level tersebut.</li></ul></div>
+</section>
+
+<section class="page" id="settings">
+<div class="card"><h2>Pengaturan koneksi API pasar</h2>
+<div class="notice">Aplikasi ini memakai format API generik. Anda perlu memperoleh endpoint dan izin data BEI dari penyedia data yang mendukung saham Indonesia. Tidak ada API key bawaan.</div>
+<label>URL endpoint candle / OHLCV</label><input id="apiUrl" placeholder="https://provider-anda.com/api/ohlcv?symbol={symbol}&interval=5min">
+<div class="formgrid"><div><label>API key (opsional)</label><input id="apiKey" type="password" placeholder="Masukkan API key"></div><div><label>Nama header autentikasi</label><select id="authType"><option value="Bearer">Authorization: Bearer</option><option value="X-API-Key">X-API-Key</option><option value="query">Parameter query api_key</option></select></div></div>
+<div class="formgrid"><div><label>Interval candle</label><select id="interval"><option value="5min">5 menit</option><option value="15min">15 menit</option><option value="1day">Harian</option></select></div><div><label>Jumlah saham dipindai</label><select id="universe"><option value="watch">Watchlist sendiri</option><option value="default">Daftar contoh BEI</option></select></div></div>
+<label>Daftar kode saham (pisahkan koma)</label><input id="symbols" value="SIDO,AMRT,TLKM,BBRI,BBCA,ANTM,BRPT,MDKA,PGAS,INDF">
+<div class="row wraprow" style="margin-top:13px"><button id="saveApi">Simpan pengaturan</button><button class="secondary" id="testApi">Tes koneksi</button><button class="danger" id="clearApi">Hapus konfigurasi</button></div>
+<div class="help">Format respons yang didukung: array candle, atau object berisi data/candles/results. Tiap candle harus memiliki open, high, low, close, volume; timestamp/date opsional. Endpoint harus mengizinkan CORS dari browser.</div>
+</div>
+<div class="card"><h2>Contoh format JSON yang diharapkan</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere;color:#9ed5ff;font-size:11px">{
+  "data": [
+    {"date":"2026-12-29 09:05",
+     "open":340,"high":343,"low":339,
+     "close":342,"volume":125000}
+  ]
+}</pre>
+<p class="help">Jika provider memakai nama kolom berbeda, sesuaikan adapter pada kode atau gunakan endpoint perantara yang mengubah respons menjadi format ini.</p></div>
+</section>
+
+<section class="page" id="guide">
+<div class="card"><h2>Cara menggunakan</h2><ol class="muted" style="padding-left:18px;font-size:12px;line-height:1.8"><li>Hubungi penyedia data pasar yang menyediakan OHLCV saham BEI dan API browser/CORS.</li><li>Masukkan endpoint, API key, dan daftar kode saham di menu Koneksi API.</li><li>Simpan pengaturan, lalu tekan Pindai API.</li><li>Pilih saham untuk melihat skor, entry, target, stop loss, dan lot.</li><li>Konfirmasi harga dan order book di Stockbit sebelum transaksi.</li></ol></div>
+<div class="card"><h2>Metode skor (0–100)</h2><table><tr><td>Tren MA5 / MA20</td><td>20 poin</td></tr><tr><td>RSI 14</td><td>15 poin</td></tr><tr><td>MACD</td><td>15 poin</td></tr><tr><td>Volume relatif</td><td>20 poin</td></tr><tr><td>Breakout 20 candle</td><td>15 poin</td></tr><tr><td>Momentum harga</td><td>15 poin</td></tr></table><p class="help">Broker summary dan order book tidak dihitung karena tidak tersedia pada format candle standar. Tambahkan data tersebut dari endpoint resmi/berlisensi bila provider mendukungnya.</p></div>
+<div class="card"><h2>Privasi dan keamanan</h2><p class="muted" style="font-size:12px">Konfigurasi disimpan di penyimpanan lokal browser perangkat ini. API key di HTML/browser dapat dilihat oleh pengguna perangkat dan permintaan jaringan. Jangan gunakan key rahasia berhak istimewa atau membagikan file yang sudah diisi key. Untuk aplikasi publik, gunakan backend proxy dengan penyimpanan rahasia di server.</p></div>
+<div class="card"><h2>Catatan risiko</h2><p class="muted" style="font-size:12px">Scanner adalah alat bantu, bukan prediksi pasti atau rekomendasi investasi. Harga dapat berubah cepat, data dapat terlambat, dan target 2–5% tidak selalu realistis untuk setiap saham atau setiap hari. Tidak ada order yang dikirim otomatis ke Stockbit.</p></div>
+</section>
+<div class="footer">Stock Scanner BEI · Alat bantu analisis, bukan nasihat investasi.</div>
+</main><div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let results=[], selected=null, watch=new Set(JSON.parse(localStorage.getItem('bei_watch')||'[]'));
+const fmt=n=>'Rp'+Math.round(n||0).toLocaleString('id-ID');
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
+function page(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===name))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>page(b.dataset.page));
+function savePrefs(){localStorage.setItem('bei_capital',$('capital').value);localStorage.setItem('bei_risk',$('riskPct').value);localStorage.setItem('bei_target',$('targetPct').value);localStorage.setItem('bei_stop',$('stopPct').value);$('capitalStat').textContent=fmt(+$('capital').value)}
+['capital','riskPct','targetPct','stopPct'].forEach(id=>$(id).addEventListener('change',savePrefs));
+function sma(a,n){if(a.length<n)return null;return a.slice(-n).reduce((s,x)=>s+x,0)/n}
+function emaSeries(a,n){let k=2/(n+1),out=[];a.forEach((v,i)=>out.push(i? v*k+out[i-1]*(1-k):v));return out}
+function rsi(a,n=14){if(a.length<n+1)return 50;let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)g+=d;else l-=d}if(!l)return 100;return 100-100/(1+(g/n)/(l/n))}
+function analyze(symbol,candles){
+ const c=candles.filter(x=>Number.isFinite(+x.close)&&+x.close>0).map(x=>({open:+x.open||+x.close,high:+x.high||+x.close,low:+x.low||+x.close,close:+x.close,volume:+x.volume||0}));
+ if(c.length<8)throw Error(symbol+': candle kurang (minimal 8; disarankan 30+)');
+ const closes=c.map(x=>x.close),vols=c.map(x=>x.volume),last=c.at(-1),price=last.close;
+ const ma5=sma(closes,5),ma20=sma(closes,20),rv=sma(vols.slice(0,-1),20)||sma(vols,Math.min(5,vols.length))||0,vr=rv?last.volume/rv:0;
+ const rr=rsi(closes),e12=emaSeries(closes,12),e26=emaSeries(closes,26),mac=e12.at(-1)-e26.at(-1);
+ const sig=emaSeries((()=>{let a=[];for(let i=0;i<closes.length;i++)a.push(e12[i]-e26[i]);return a})(),9).at(-1);
+ const prior=c.slice(Math.max(0,c.length-21),-1),res=prior.length?Math.max(...prior.map(x=>x.high)):price;
+ const change=closes.length>1?(price/closes.at(-2)-1)*100:0;
+ let score=0;
+ if(ma5&&ma20&&ma5>ma20)score+=20;else if(ma5&&ma20&&price>ma20)score+=10;
+ if(rr>=52&&rr<=68)score+=15;else if(rr>45&&rr<75)score+=8;
+ if(mac>sig)score+=15;else if(mac>0)score+=7;
+ if(vr>=1.5)score+=20;else if(vr>=1.1)score+=14;else if(vr>=.8)score+=6;
+ if(price>res)score+=15;else if(price>=res*.99)score+=8;
+ if(change>0&&change<=4)score+=15;else if(change>0)score+=8;
+ const targetPct=+( $('targetPct')?.value||3),stopPct=+( $('stopPct')?.value||1.5);
+ const entry=price,stop=price*(1-stopPct/100),target=price*(1+targetPct/100);
+ let signal=score>=80?'Kandidat kuat':score>=65?'Pantau':'Tunggu';
+ return {symbol,price,score,signal,ma5,ma20,rsi:rr,macd:mac,macdSignal:sig,volumeRatio:vr,resistance:res,change,entry,stop,target,candles:c};
+}
+function render(){
+ $('scannedStat').textContent=results.length;$('strongStat').textContent=results.filter(x=>x.score>=80).length;
+ $('dataStat').textContent=results.some(x=>!x.demo)?'API':'Simulasi';
+ $('connBadge').textContent=results.some(x=>!x.demo)?'API TERHUBUNG':'MODE DEMO';
+ $('lastUpdate').textContent=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+ $('scanRows').innerHTML=results.sort((a,b)=>b.score-a.score).map(x=>`<tr data-sym="${x.symbol}"><td><strong>${x.symbol}</strong><br><span class="muted">${x.change>=0?'+':''}${x.change.toFixed(2)}%</span></td><td>${fmt(x.price)}</td><td><strong>${x.score}</strong><div class="bar"><i style="width:${x.score}%"></i></div></td><td><span class="pill ${x.score>=80?'buy':x.score>=65?'watch':'avoid'}">${x.signal}</span></td></tr>`).join('');
+ document.querySelectorAll('#scanRows tr[data-sym]').forEach(tr=>tr.onclick=()=>showDetail(tr.dataset.sym));
+ renderWatch();
+}
+function showDetail(sym){selected=results.find(x=>x.symbol===sym);if(!selected)return;let x=selected,capital=+$('capital').value||2000000,risk=capital*(+$('riskPct').value||1)/100,riskPer=Math.max(1,x.entry-x.stop),riskLots=Math.floor(risk/(riskPer*100)),cashLots=Math.floor(capital/(x.entry*100)),lots=Math.max(0,Math.min(riskLots,cashLots));$('detailCard').innerHTML=`<div class="row"><h2>${x.symbol} · Rencana transaksi</h2><button class="secondary small" id="watchBtn">${watch.has(sym)?'★ Tersimpan':'☆ Simpan'}</button></div><div class="grid"><div class="stat"><div class="k">Harga acuan</div><div class="v">${fmt(x.price)}</div></div><div class="stat"><div class="k">Skor scanner</div><div class="v">${x.score}/100</div></div><div class="stat"><div class="k">Entry indikatif</div><div class="v">${fmt(x.entry)}</div></div><div class="stat"><div class="k">Target jual</div><div class="v green">${fmt(x.target)}</div></div><div class="stat"><div class="k">Cut loss</div><div class="v red">${fmt(x.stop)}</div></div><div class="stat"><div class="k">Saran ukuran</div><div class="v">${lots} lot</div></div></div><div class="tablewrap"><table><tr><td>MA5 / MA20</td><td>${fmt(x.ma5)} / ${x.ma20?fmt(x.ma20):'Belum cukup data'}</td></tr><tr><td>RSI 14</td><td>${x.rsi.toFixed(1)}</td></tr><tr><td>Volume relatif</td><td>${x.volumeRatio.toFixed(2)}x</td></tr><tr><td>Resistance 20 candle</td><td>${fmt(x.resistance)}</td></tr><tr><td>Risiko estimasi</td><td>${fmt((x.entry-x.stop)*lots*100)}</td></tr></table></div><p class="help">Lot dihitung dengan batas risiko dan modal, belum termasuk fee. Harga entry/target/stop adalah simulasi berbasis harga candle terakhir; konfirmasi lagi di Stockbit.</p>`;
+ $('watchBtn').onclick=()=>{watch.has(sym)?watch.delete(sym):watch.add(sym);localStorage.setItem('bei_watch',JSON.stringify([...watch]));showDetail(sym);renderWatch()};
+}
+function renderWatch(){$('watchlist').innerHTML=watch.size?[...watch].map(s=>`<button class="secondary small" style="margin:3px" data-w="${s}">${s} ×</button>`).join(''):'Belum ada saham disimpan.';document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{watch.delete(b.dataset.w);localStorage.setItem('bei_watch',JSON.stringify([...watch]));renderWatch()})}
+function generateDemo(sym,index){
+ let arr=[],p=100+index*37,seed=index+17;
+ for(let i=0;i<45;i++){seed=(seed*9301+49297)%233280;let rnd=seed/233280-.48;p=Math.max(50,p*(1+rnd*.008+(i>35?.001:0)));let v=50000+Math.round(seed*2);arr.push({open:p*.998,high:p*1.009,low:p*.991,close:p,volume:v})}
+ if(index%3===0)arr[arr.length-1].volume*=2.2;
+ return arr;
+}
+function loadDemo(){let syms=['SIDO','AMRT','TLKM','BBRI','BBCA','ANTM','BRPT','MDKA','PGAS','INDF'];results=syms.map((s,i)=>({...analyze(s,generateDemo(s,i)),demo:true}));render();toast('Data simulasi dimuat. Bukan harga pasar.')}
+function normalize(payload){if(Array.isArray(payload))return payload;if(payload&&Array.isArray(payload.data))return payload.data;if(payload&&Array.isArray(payload.candles))return payload.candles;if(payload&&Array.isArray(payload.results))return payload.results;throw Error('Format respons tidak dikenali. Perlu array candle/data/candles/results.')}
+function cfg(){return {url:$('apiUrl').value.trim(),key:$('apiKey').value.trim(),auth:$('authType').value,interval:$('interval').value,symbols:$('symbols').value.split(',').map(s=>s.trim().toUpperCase()).filter(Boolean)}}
+function saveApi(){let c=cfg();localStorage.setItem('bei_api',JSON.stringify(c));toast('Pengaturan API disimpan di perangkat ini.')}
+function loadApi(){try{let c=JSON.parse(localStorage.getItem('bei_api')||'{}');$('apiUrl').value=c.url||'';$('apiKey').value=c.key||'';$('authType').value=c.auth||'Bearer';$('interval').value=c.interval||'5min';$('symbols').value=(c.symbols||['SIDO','AMRT','TLKM','BBRI','BBCA','ANTM','BRPT','MDKA','PGAS','INDF']).join(',')}catch(e){}}
+async function fetchOne(symbol,c){
+ if(!c.url)throw Error('Isi URL endpoint API terlebih dahulu.');
+ let url=c.url.replaceAll('{symbol}',encodeURIComponent(symbol)).replaceAll('{interval}',encodeURIComponent(c.interval));
+ const headers={Accept:'application/json'};
+ if(c.key&&c.auth==='Bearer')headers.Authorization='Bearer '+c.key;
+ if(c.key&&c.auth==='X-API-Key')headers['X-API-Key']=c.key;
+ if(c.key&&c.auth==='query')url+=(url.includes('?')?'&':'?')+'api_key='+encodeURIComponent(c.key);
+ const r=await fetch(url,{headers});if(!r.ok)throw Error('HTTP '+r.status);
+ return normalize(await r.json());
+}
+async function scanApi(){let c=cfg();if(!c.url){toast('Masukkan URL API di menu Koneksi API.');page('settings');return}
+ $('scanBtn').disabled=true;$('scanBtn').textContent='Memindai…';let out=[],errors=[];
+ for(const s of c.symbols){try{let d=await fetchOne(s,c);out.push({...analyze(s,d),demo:false})}catch(e){errors.push(s+': '+e.message)}}
+ if(out.length){results=out;render();notifyStrong(out);toast(out.length+' saham berhasil dipindai'+(errors.length?' · '+errors.length+' gagal':''))}
+ else toast('Tidak ada data berhasil. '+(errors[0]||'Periksa API.'));
+ $('scanBtn').disabled=false;$('scanBtn').textContent='⟳ Pindai API';
+}
+$('demoBtn').onclick=loadDemo;$('scanBtn').onclick=scanApi;
+$('notifyBtn').onclick=async()=>{if(!('Notification' in window)){toast('Browser ini tidak mendukung notifikasi.');return}let p=await Notification.requestPermission();toast(p==='granted'?'Notifikasi aktif selama aplikasi dibuka.':'Izin notifikasi tidak diberikan.')};$('saveApi').onclick=saveApi;$('testApi').onclick=async()=>{let c=cfg();try{let d=await fetchOne(c.symbols[0]||'SIDO',c);toast('Koneksi berhasil: '+d.length+' candle diterima')}catch(e){toast('Tes gagal: '+e.message)}};
+$('clearApi').onclick=()=>{localStorage.removeItem('bei_api');$('apiUrl').value='';$('apiKey').value='';toast('Konfigurasi API dihapus')};
+$('calcBtn').onclick=()=>{let e=+$('calcEntry').value,s=+$('calcStop').value,t=+$('calcTarget').value,cap=+$('calcCapital').value,risk=cap*(+$('riskPct').value||1)/100;if(!e||s>=e||t<=e||cap<=0){$('calcResult').innerHTML='<span class="red">Periksa harga. Stop harus di bawah entry dan target di atas entry.</span>';return}let lots=Math.max(0,Math.min(Math.floor(risk/((e-s)*100)),Math.floor(cap/(e*100))));let cost=lots*100*e,loss=lots*100*(e-s),profit=lots*100*(t-e);$('calcResult').innerHTML=`<div class="grid"><div class="stat"><div class="k">Jumlah lot</div><div class="v">${lots}</div></div><div class="stat"><div class="k">Nilai pembelian</div><div class="v">${fmt(cost)}</div></div><div class="stat"><div class="k">Potensi rugi kotor</div><div class="v red">${fmt(loss)}</div></div><div class="stat"><div class="k">Potensi untung kotor</div><div class="v green">${fmt(profit)}</div></div></div><p class="help">${$('calcSymbol').value.toUpperCase()} · 1 lot = 100 saham. Belum termasuk biaya broker, pajak, dan slippage.</p>`};
+$('capital').value=localStorage.getItem('bei_capital')||2000000;$('riskPct').value=localStorage.getItem('bei_risk')||1;$('targetPct').value=localStorage.getItem('bei_target')||3;$('stopPct').value=localStorage.getItem('bei_stop')||1.5;$('calcCapital').value=$('capital').value;savePrefs();loadApi();renderWatch();
+if('Notification'in window&&Notification.permission==='default'){/* permission is requested only after user action */}
+if('serviceWorker'in navigator){/* single-file mode; installable PWA requires a separate manifest/service worker */}
+</script>
+</body></html>
